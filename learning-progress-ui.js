@@ -398,7 +398,11 @@ const progressReport = (() => {
     if (!range.rows.length) next.append(note('問題に取り組むと、学習記録がここに反映されます。'));
   }
 
-  period.addEventListener('change', () => { if (state) render(); });
+  period.addEventListener('change', () => {
+    if (!state) return;
+    render();
+    for (const id of ['progress-summary', 'progress-volume', 'progress-accuracy']) motionIn(byId(id), 'fade');
+  });
   accuracy.addEventListener('change', () => {
     if (!state) return;
     const range = learningPeriod(state.data.rows, state.today, Number(period.value));

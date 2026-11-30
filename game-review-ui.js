@@ -171,6 +171,7 @@ const gameReviewPages = (() => {
     onMove() { study.changed(); renderPosition(); },
     isFlipped: () => viewer.flipped,
     hints: study.hints,
+    arrows: study.arrows,
     feedback: message => { byId('game-study-board-feedback').textContent = message; },
   });
 
@@ -297,6 +298,8 @@ const gameReviewPages = (() => {
 
   function showGame(view, start) {
     const { game } = view;
+    const savedColor = personalPreference(styleOwnershipKey, {})[game.id];
+    view.flipped = (['w', 'b'].includes(savedColor) ? savedColor : personalSide(game)) === 'b';
     byId('game-player-title').textContent = title(game);
     byId('game-practice-action').hidden = ['sample', 'live'].includes(personalEligibility(game));
     byId('game-practice-count').textContent = '';
@@ -305,7 +308,7 @@ const gameReviewPages = (() => {
     byId('game-player-summary').textContent = game.metadata.hasEndMarker ? summary
       : `${summary} ／ 終了記号がないため、記録されている手まで表示`;
     byId('game-player-status').textContent = '';
-    byId('game-flip').textContent = '黒を手前にする';
+    byId('game-flip').textContent = view.flipped ? '白を手前にする' : '黒を手前にする';
     const metadata = byId('game-metadata');
     const fields = [
       ['白番', game.metadata.white], ['黒番', game.metadata.black], ['対局日', game.metadata.date],

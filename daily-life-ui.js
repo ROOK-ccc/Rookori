@@ -81,7 +81,7 @@ const dailyLife = (() => {
         if (request !== dashboardRequest) return;
         state.personalDue = personalDue(rows).length;
         recommend();
-        return renderPracticeNext(practiceNext.querySelector('div'), rows, generalHistory(), () => request === dashboardRequest, practiceNext);
+        return renderPracticeNext(practiceNext.lastElementChild, rows, generalHistory(), () => request === dashboardRequest, practiceNext);
       }),
       games.all().then(rows => {
         if (request !== dashboardRequest) return;

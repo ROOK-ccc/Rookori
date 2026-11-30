@@ -15,6 +15,8 @@ const cpuPage = (() => {
   let failure = '';
   let hint = [];
   let resultShown = false;
+  let evaluationEnabled = readStorage(cpuEvaluationKey) === true;
+  let evalEngine, evalTimer, evalRequest;
   let records = readStorage(cpuResultsKey);
   records = Array.isArray(records) ? records.filter(entry =>
     entry && typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date))
@@ -78,6 +80,7 @@ const cpuPage = (() => {
   timeSelect.append(custom);
 
   function showSettings() {
+    node('eval-setup').checked = node('eval-live').checked = evaluationEnabled;
     for (const [key, value] of Object.entries(settings)) form.elements.namedItem(key).value = String(value);
     node('opening').value = startPosition?.opening ?? '';
     fillOpeningPlies(startPosition?.ply);
@@ -145,7 +148,7 @@ const cpuPage = (() => {
     node('start-position').hidden = node('start-preview').hidden = !preview;
     if (preview) {
       node('start-position').textContent = `${findStudyOpening(preview.opening)?.name ?? '復習からの局面指定'} · ${preview.ply}手の直後 · ${chessColorNames[preview.fen.split(' ')[1]]}の手番`;
-      node('start-board').replaceChildren(studyMiniature(preview.fen));
+      node('start-board').replaceChildren(studyMiniature(preview.fen, (node('color').value === 'random' ? preview.color : node('color').value) === 'b'));
       node('start-fen').textContent = preview.fen;
     }
   }
@@ -158,6 +161,7 @@ const cpuPage = (() => {
     updateSettings();
   });
   node('opening-ply').addEventListener('change', previewStartingPosition);
+  node('color').addEventListener('change', previewStartingPosition);
 
   form.addEventListener('input', event => {
     const field = event.target;
@@ -321,6 +325,68 @@ const cpuPage = (() => {
     synchronize();
   }
 
+
+  function stopEvaluation() {
+    clearTimeout(evalTimer);
+    evalTimer = null;
+    const session = evalEngine;
+    evalEngine = null;
+    evalRequest = null;
+    session?.close();
+  }
+
+  function updateEvaluation() {
+    const bar = node('advantage');
+    const text = node('eval-text');
+    bar.hidden = text.hidden = !evaluationEnabled;
+    if (!evaluationEnabled || !match || match.outcome || paused || failure || document.hidden) {
+      stopEvaluation();
+      renderStudyEvaluation(bar, text, null, match?.player === 'b', match?.outcome ? '対局終了' : '評価を停止中');
+      return;
+    }
+    const fen = match.game.fen();
+    if (!ready) {
+      renderStudyEvaluation(bar, text, null, match.player === 'b', 'エンジンを準備中…');
+      return;
+    }
+    if (evalRequest?.fen === fen) return;
+    if (evalRequest?.running) stopEvaluation();
+    clearTimeout(evalTimer);
+    const request = evalRequest = { fen, running: false };
+    const flipped = match.player === 'b';
+    renderStudyEvaluation(bar, text, null, flipped, '現在の局面を評価中…');
+    const position = { fen: match.origin?.initialFen ?? match.initialFen,
+      moves: [...(match.origin?.moves ?? []), ...match.turns.map(({ move }) => cpuMoveCode(move))] };
+    evalTimer = setTimeout(async () => {
+      if (evalRequest !== request) return;
+      request.running = true;
+      try {
+        if (!evalEngine) {
+          evalEngine = createStockfishSession();
+          await evalEngine.start();
+        }
+        if (evalRequest !== request) return;
+        const result = await evalEngine.search('analysis-live', position);
+        if (evalRequest !== request) return;
+        const line = studyEngineResult(result, fen.split(' ')[1], fen);
+        renderStudyEvaluation(bar, text, line?.score, flipped, '評価を取得できませんでした。');
+      } catch {
+        if (evalRequest === request) {
+          stopEvaluation();
+          evalRequest = request;
+          renderStudyEvaluation(bar, text, null, flipped, '評価を取得できませんでした。');
+        }
+      } finally { request.running = false; }
+    }, 75);
+  }
+
+  for (const id of ['eval-setup', 'eval-live']) node(id).addEventListener('change', event => {
+    evaluationEnabled = event.currentTarget.checked;
+    writeStorage(cpuEvaluationKey, evaluationEnabled);
+    node('eval-setup').checked = node('eval-live').checked = evaluationEnabled;
+    if (match) updateEvaluation();
+  });
+
   function synchronize() {
     if (!match) return;
     if (match.outcome) {
@@ -352,6 +418,7 @@ const cpuPage = (() => {
   }
 
   function close() {
+    stopEvaluation();
     if (!match) return;
     disposeEngine();
     if (!match.outcome) remember();
@@ -370,6 +437,7 @@ const cpuPage = (() => {
   }
 
   function open(replay, position) {
+    evaluationEnabled = readStorage(cpuEvaluationKey) === true;
     startPosition = null;
     chooseStartingColor = false;
     settings = normalizeCpuSettings(readStorage(cpuSettingsKey) ?? settings);
@@ -495,6 +563,7 @@ const cpuPage = (() => {
     node('opponent-color').textContent = cpuLabels[otherChessColor(match.player)];
     node('player-color').textContent = cpuLabels[match.player];
     renderMaterial();
+    updateEvaluation();
     node('retry').hidden = !failure;
     node('controls').hidden = !live;
     node('result').hidden = live;
@@ -651,7 +720,7 @@ const cpuPage = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  document.addEventListener('visibilitychange', () => { tick(); if (document.hidden) remember(); });
+  document.addEventListener('visibilitychange', () => { tick(); if (document.hidden) remember(); if (match) updateEvaluation(); });
   window.addEventListener('pagehide', () => { if (match && !match.outcome) close(); });
   window.addEventListener('pageshow', event => {
     if (event.persisted && location.hash === '#cpu' && !match) open();

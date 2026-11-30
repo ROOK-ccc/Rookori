@@ -25,7 +25,7 @@ const openingStudyScreen = (() => {
       if (!study.play(uci.slice(0, 2), uci.slice(2, 4), uci[4])) break;
     }
     completionRecorded = study.complete;
-    flipped = Boolean(route.flipped);
+    flipped = route.flipped ?? (openingDefaultColor(candidate) === 'b');
     board.reset();
     chessGlossary.annotate(byId('study-title'), candidate.name);
     byId('study-english').textContent = candidate.english;

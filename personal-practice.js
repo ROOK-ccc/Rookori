@@ -230,6 +230,11 @@ function createPersonalStore() {
     });
   }
   return {
+    get: id => access('readonly', (questions, history, complete) => {
+      const question = questions.get(id);
+      const saved = history.get(id);
+      saved.onsuccess = () => complete(question.result ? { question: question.result, history: saved.result ?? null } : null);
+    }),
     all: () => access('readonly', (questions, history, complete) => {
       const all = questions.getAll(), saved = history.getAll(), ids = history.getAllKeys();
       ids.onsuccess = () => {

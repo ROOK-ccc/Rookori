@@ -79,7 +79,7 @@ const learningPages = (() => {
     }
     const next = byId('dashboard-plan');
     next.hidden = !plan.newDone && (!target || target.hash === resume?.hash);
-    next.replaceChildren(element('h2', '今日の学習メニュー'));
+    next.replaceChildren(element('h3', '今日の新しい教材'));
     if (plan.newDone) next.append(element('p', '今日の新しい教材は学習済みです。', 'dashboard-note'));
     else if (target) {
       setRowAction(target);

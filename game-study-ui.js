@@ -1,7 +1,8 @@
-function studyMiniature(fen) {
+function studyMiniature(fen, flipped = false) {
   const board = element('div', null, 'study-mini-board');
   board.setAttribute('aria-hidden', 'true');
   const cells = new chessRules.Chess(fen).board().flat();
+  if (flipped) cells.reverse();
   for (const [i, piece] of cells.entries()) {
     const square = element('span', null, (i % 2 + Math.floor(i / 8)) % 2 ? 'study-mini-dark' : '');
     if (piece) {
@@ -23,6 +24,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
   let view, record, key, branch, job, debounce, cachedPosition;
   let write = Promise.resolve();
   let loading = false;
+  let moments = [], selectedMoment;
   const personalStore = createPersonalStore();
   let pendingQuestions = [];
   const personalStatus = message => { byId('personal-generate-status').textContent = message; };
@@ -37,6 +39,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
   function note(text) { el('status').textContent = text; }
 
   function selectTab(name, focus = false) {
+    byId('game-player').dataset.reviewTab = name;
     for (const tab of tabs) {
       const selected = tab.id === 'review-tab-' + name;
       const panel = byId(tab.getAttribute('aria-controls'));
@@ -45,6 +48,13 @@ function createGameStudyUI({ current, goToPly, repaint }) {
       panel.hidden = !selected;
       if (selected && focus) tab.focus({ preventScroll: true });
     }
+    if (name === 'highlights') {
+      highlights({ enter: true });
+      if (view?.position && current(view)) { render(); repaint(); }
+    }
+    else if (view?.position && current(view) && record) { render(); repaint(); }
+    const shown = byId('review-panel-' + name);
+    if (shown) motionIn(shown, 'fade');
     if (name === 'moves') {
       const list = byId('game-moves');
       const move = list.querySelector('[aria-current]');
@@ -61,6 +71,8 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     return cachedPosition;
   }
   function sourceColor(game) {
+    const saved = personalPreference(styleOwnershipKey, {})[game.id];
+    if (['w', 'b'].includes(saved)) return saved;
     return game.cpu?.player ?? (game.source?.color === 'white' ? 'w' : game.source?.color === 'black' ? 'b' : null);
   }
   function positionKey() {
@@ -68,18 +80,21 @@ function createGameStudyUI({ current, goToPly, repaint }) {
   }
 
   function activeScore() {
-    return branch?.step ? record?.single[positionKey()]?.value : studyTimelineScore(record, view.position.ply);
+    if (branch?.step) return record?.single[positionKey()]?.value ?? (branch.step === 1 ? branch.highlightLine : undefined);
+    if (selectedMoment && byId('game-player').dataset.reviewTab === 'highlights'
+      && [selectedMoment.ply - 1, selectedMoment.ply].includes(view.position.ply)) return record.scores[view.position.ply];
+    return studyTimelineScore(record, view.position.ply);
   }
   function canStartCpu() {
     if (!view || (!branch?.step && view.position.ply === view.game.positions.length - 1
       && ['1-0', '0-1', '1/2-1/2'].includes(view.game.metadata.result))) return false;
     return !outputPosition().ended;
   }
-  function startCpu() {
+  function startCpu(color = sourceColor(view.game)) {
     if (!canStartCpu()) return;
     const { game, fen, moves } = outputPosition();
     goTo('cpu', { cpuPosition: { fen: game.fen(), initialFen: fen, moves, gameId: view.game.id ?? null,
-      ply: view.position.ply, color: sourceColor(view.game) } });
+      ply: view.position.ply, color } });
   }
 
   function persist() {
@@ -109,6 +124,8 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     view = record = key = branch = cachedPosition = null;
     loading = false;
     pendingQuestions = [];
+    moments = [];
+    selectedMoment = null;
     byId('personal-candidate-list').replaceChildren();
     byId('personal-candidate-actions').hidden = true;
     personalStatus('');
@@ -133,6 +150,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     el('highlights-section').hidden = true;
     el('highlights-empty').hidden = false;
     el('highlights').replaceChildren();
+    el('highlight-filter').value = known ? 'own' : 'all';
     selectTab('analysis');
     loading = true;
     try {
@@ -194,7 +212,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     try { studyPlay(new chessRules.Chess(outputPosition().game.fen()), code); }
     catch { return false; }
     if (branch.step < branch.moves.length) {
-      branch = { ...branch, id: newCpuGameId(), name: '', moves: branch.moves.slice(0, branch.step) };
+      branch = { ...branch, highlightLine: undefined, id: newCpuGameId(), name: '', moves: branch.moves.slice(0, branch.step) };
       el('branch-name').value = '';
     }
     branch.moves.push(code);
@@ -316,75 +334,178 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     el('graph-position').setAttribute('aria-valuetext', description);
   }
 
-  function highlights() {
-    if (!view?.position || !current(view)) return;
-    const hasBatch = record.scores.some(Boolean);
-    el('highlights-section').hidden = !hasBatch;
-    el('highlights-empty').hidden = hasBatch;
-    if (!hasBatch) return;
-    const known = sourceColor(view.game);
-    const positions = view.game.positions;
-    const totals = { positive: 0, mistakes: 0, blunders: 0 };
-    const events = studyReviewGrades(view.game, record.scores, known);
-    for (const { grade } of events) {
-      if (grade.kind === 'blunder') totals.blunders++;
-      if (grade.kind === 'mistake') totals.mistakes++;
-      if (['best', 'excellent', 'good'].includes(grade.kind)) totals.positive++;
+
+  function showHighlight(index) {
+    const item = moments[index];
+    if (!item) return;
+    selectedMoment = item;
+    const from = item.ply - 1;
+    goToPly(from);
+    el('highlight-choice').selectedIndex = index;
+    el('highlight-prev').disabled = index === 0;
+    el('highlight-next').disabled = index === moments.length - 1;
+    el('highlight-blunder').disabled = !moments.slice(index + 1).some(row => row.grade.kind === 'blunder');
+
+    const { move, grade, before, after, fen } = item;
+    const line = before.candidates?.find(candidate => candidate.move === before.bestmove) ?? before;
+    const verified = line.move && line.move === before.bestmove ? studyPv(fen, line.pv) : [];
+    const san = verified.length === line.pv.length ? verified : [];
+    const pv = san.length ? line.pv : [];
+    const color = chessColorNames[move.color];
+    const opponent = otherChessColor(move.color);
+    const compare = element('dl', null, 'highlight-comparison');
+    for (const [label, text] of [
+      ['実際の手', move.san + ' ／ ' + studyScoreText(after?.score, move.color)],
+      ['最善手の候補', san.length ? san[0] + ' ／ ' + studyScoreText(line.score, move.color) : '確認できません'],
+    ]) {
+      const row = element('div');
+      const value = element('dd');
+      const [moveText, scoreText] = text.split(' ／ ');
+      if (scoreText) value.append(chessGlossary.notationTrigger(moveText), ' ／ ' + scoreText);
+      else value.textContent = text;
+      row.append(element('dt', label), value);
+      compare.append(row);
     }
-    const negative = events.filter(event => event.grade.loss >= studyGradeRules.mistake).sort((a, b) => b.grade.loss - a.grade.loss).slice(0, 4);
-    const positive = events.filter(event => ['best', 'excellent'].includes(event.grade.kind))
-      .sort((a, b) => Number(b.move.san.endsWith('#')) - Number(a.move.san.endsWith('#'))).slice(0, 2);
-    const outcome = gameResults[view.game.metadata.result] ?? '結果未記録';
-    const opening = view.game.source?.opening ?? byId('game-opening-name').textContent;
-    el('overview').textContent = `${outcome} · ${positions.length - 1}手 · ${known ? chessColorNames[known] + 'の手' : '白黒両方'} · ${opening}。良かった手 ${totals.positive}、ミス ${totals.mistakes}、大きなミス ${totals.blunders}（判定できた手のみ）`;
-    el('highlights').replaceChildren(...[...negative, ...positive].map(({ ply, grade, before, after, move }) => {
-      const card = element('li', null, 'game-card study-highlight');
-      const body = element('div');
-      const points = `${studyScoreText(before.score)} → ${studyScoreText(after?.score)}`;
-      let why = grade.mate ? '解析ではメイトの可能性が変わりました。候補手の続きを比べてみましょう。'
-        : grade.loss >= studyGradeRules.mistake ? 'この手の後、指した側から見た評価が下がりました。推奨手の続きを比べてみましょう。'
-          : move.san.endsWith('#') ? 'この手でチェックメイトになりました。'
-            : grade.kind === 'best' ? 'エンジンの第一候補と一致しました。実際の続きも振り返ってみましょう。'
-              : '解析では、良い評価を保てた手です。';
-      if (after?.move && grade.loss >= studyGradeRules.mistake) {
-        try {
-          const reply = studyPlay(new chessRules.Chess(positions[ply].fen), after.move);
-          const piece = cpuPieceLabels[reply.captured];
-          if (piece && cpuPieceValues[reply.captured] >= 3) why += ` 推奨される相手の応手 ${reply.san} では${piece}を取られます。`;
-        } catch { /* Only mention moves that can be verified on this board. */ }
+    const why = [];
+    if (grade.mate && before.score.winner === move.color) why.push('解析では、着手前にあったチェックメイトの機会を逃しています。');
+    else if (grade.mate && after.score.winner === opponent) why.push('この着手で、相手にチェックメイトの手順が生まれました。');
+    else if (grade.loss > 0) why.push('この手の後、指した側から見た形勢が下がりました。');
+    else if (move.san.endsWith('#')) why.push('この着手でチェックメイトになりました。');
+    else why.push('エンジンの解析で評価を保った手です。');
+    if (grade.loss > 0 && after?.move) {
+      const replyFen = view.game.positions[item.ply].fen;
+      const response = studyPv(replyFen, after.pv);
+      if (response.length) {
+        why.push('相手の応手例：' + response[0] + '。');
+        if (response.length >= 2) {
+          const facts = practiceLineFacts(replyFen, after.pv.slice(0, Math.min(3, response.length)));
+          if (facts?.summary) why.push('応手例の盤上で起こること：' + facts.summary);
+        }
       }
-      const actions = element('div', null, 'study-mode-links');
-      actions.append(button('実際の手を見る', () => goToPly(ply)), button('自分で考える', () => { goToPly(ply - 1); newBranch(); }),
-        button('ここからCPU対戦', () => { goToPly(ply - 1); startCpu(); }),
-        button('この局面を練習問題にする', () => {
-          goToPly(ply - 1);
+    }
+    const actions = element('div', null, 'study-mode-links highlight-actions');
+    function viewPly(ply) {
+      goToPly(ply);
+      byId('game-board').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    actions.append(button('着手の直前', () => viewPly(from), 'button secondary'),
+      button('実際の手', () => viewPly(item.ply), 'button secondary'));
+    if (pv.length) actions.append(button('最善手と推奨順', () => {
+      goToPly(from);
+      el('branch-name').value = '';
+      branch = { id: newCpuGameId(), name: '', ply: from, moves: pv.slice(), step: 1, highlightLine: line };
+      changed();
+      repaint();
+      byId('game-board').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }, 'button secondary'));
+    actions.append(button('この局面から指し直す', () => { goToPly(from); startCpu(move.color); }, 'button secondary'));
+    const practice = element('div', null, 'highlight-practice');
+    const content = el('highlights');
+    content.replaceChildren(element('p', '重要な局面 ' + (index + 1) + ' / ' + moments.length, 'eyebrow'),
+      element('h3', move.number + '手目・' + color + '番 ／ ' + grade.label), compare,
+      element('p', '形勢の変化（' + color + '視点） ' + studyScoreText(before.score, move.color) + ' → ' + studyScoreText(after?.score, move.color)),
+      element('p', why.join(' ')), actions, practice);
+    if (san.length) content.insertBefore(element('p', '推奨手順の一例：' + san.join(' ') + '。盤の「1手進む」で確認できます。', 'highlight-line'), practice);
+    content.dataset.chessTerms = '';
+    if (san.length) content.querySelector('.highlight-line').dataset.chessTerms = '';
+    motionIn(content, 'fade');
+    refreshHighlightPractice(item, practice);
+  }
+
+  async function refreshHighlightPractice(item, target) {
+    const owner = view;
+    try {
+      const id = await personalPositionId(item.fen);
+      const saved = await personalStore.get(id);
+      if (view !== owner || !target.isConnected) return;
+      if (saved) {
+        const learned = saved.history?.level >= reviewIntervals.length - 1;
+        const link = element('a', 'この問題を復習する', 'button secondary');
+        link.href = '#personal/' + id;
+        target.replaceChildren(element('p', learned ? '練習問題に登録済み・習得済み' : '練習問題に登録済み'), link);
+      } else if (['finished', 'confirm'].includes(personalEligibility(owner.game))
+        && (!sourceColor(owner.game) || item.move.color === sourceColor(owner.game))) {
+        target.replaceChildren(button('練習問題に追加', () => {
+          goToPly(item.ply - 1);
           selectTab('analysis', true);
           generationPanel(true);
-          generateQuestions(ply - 1);
-        }));
-      if (before.move) actions.append(button('推奨手を試す', () => tryMove(ply - 1, before.move)));
-      body.append(element('h3', `${move.number}${move.color === 'w' ? '.' : '…'} ${move.san} · ${grade.label}`),
-        element('p', `推奨手 ${before.san[0] ?? '—'} ／ ${points}`), element('p', why), actions);
-      card.append(studyMiniature(positions[ply - 1].fen), body);
-      return card;
-    }));
+          generateQuestions(item.ply - 1);
+        }, 'button secondary'));
+      }
+    } catch { if (target.isConnected) target.textContent = '練習問題の登録状況を確認できません。'; }
   }
+
+  function highlights({ enter = false } = {}) {
+    if (!view?.position || !current(view)) return;
+    const count = record.scores.filter(Boolean).length;
+    const total = view.game.positions.length;
+    const hasBatch = count > 0;
+    el('highlights-section').hidden = !hasBatch;
+    el('highlights-empty').hidden = hasBatch;
+    el('highlight-analyze').hidden = hasBatch;
+    el('highlight-analyze').disabled = loading || Boolean(job);
+    el('highlights-empty').textContent = job?.mode === 'batch'
+      ? '解析中です。確認できた局面から表示します。'
+      : '対局全体を解析すると、振り返りたい指し手をここで確認できます。';
+    if (!hasBatch) { selectedMoment = null; moments = []; return; }
+    const game = view.game;
+    const known = sourceColor(game);
+    const filter = el('highlight-filter');
+    filter.options[0].disabled = filter.options[1].disabled = !known;
+    if (!known && ['own', 'opponent'].includes(filter.value)) filter.value = 'all';
+    const events = studyReviewGrades(game, record.scores);
+    const negatives = events.filter(event => ['inaccuracy', 'mistake', 'blunder'].includes(event.grade.kind));
+    moments = studyHighlightMoments(events, known, filter.value);
+    const outcome = gameResults[game.metadata.result] ?? '結果未記録';
+    const other = known === 'w' ? game.metadata.black : known === 'b' ? game.metadata.white : null;
+    const summary = ['結果 ' + outcome, other ? '対局相手 ' + other : [game.metadata.white, game.metadata.black].filter(Boolean).join(' 対 '),
+      known ? '使用色 ' + chessColorNames[known] : '使用色未設定'];
+    const own = known ? negatives.filter(event => event.move.color === known) : negatives;
+    const totals = ['blunder', 'mistake', 'inaccuracy'].map(kind => own.filter(event => event.grade.kind === kind).length);
+    const partial = count < total || job?.mode === 'batch';
+    el('overview').textContent = summary.filter(Boolean).join(' ／ ') + '。'
+      + (partial ? '解析途中の集計（' + count + ' / ' + total + '局面）。' : '')
+      + (known ? '自分の' : '両者の') + '見直し ' + own.length + '件（大きなミス ' + totals[0]
+      + '、ミス ' + totals[1] + '、やや不正確 ' + totals[2] + '）。判定できた手のみ。';
+    const choice = el('highlight-choice');
+    choice.replaceChildren(...moments.map(({ move, grade }, i) => element('option',
+      (i + 1) + '．' + move.number + '手目 ' + chessColorNames[move.color] + ' ' + move.san + '／' + grade.label)));
+    choice.disabled = !moments.length;
+    const index = moments.findIndex(item => item.ply === selectedMoment?.ply);
+    if (enter && moments.length) showHighlight(Math.max(0, index));
+    else if (index >= 0) {
+      choice.selectedIndex = index;
+      el('highlight-prev').disabled = index === 0;
+      el('highlight-next').disabled = index === moments.length - 1;
+      el('highlight-blunder').disabled = !moments.slice(index + 1).some(row => row.grade.kind === 'blunder');
+    }
+    else {
+      selectedMoment = null;
+      for (const id of ['highlight-prev', 'highlight-next', 'highlight-blunder']) el(id).disabled = true;
+      el('highlights').textContent = moments.length ? '局面を選んで、盤で指し手を比べましょう。'
+        : partial ? '判定できた範囲には、条件に該当する局面がまだありません。' : 'この条件に当てはまる局面はありません。';
+      if (moments.length) choice.selectedIndex = -1;
+    }
+  }
+
+  el('highlight-filter').addEventListener('change', () => highlights({ enter: true }));
+  el('highlight-choice').addEventListener('change', event => showHighlight(event.currentTarget.selectedIndex));
+  el('highlight-prev').addEventListener('click', () => showHighlight(el('highlight-choice').selectedIndex - 1));
+  el('highlight-next').addEventListener('click', () => showHighlight(el('highlight-choice').selectedIndex + 1));
+  el('highlight-blunder').addEventListener('click', () => showHighlight(moments.findIndex((row, index) =>
+    index > el('highlight-choice').selectedIndex && row.grade.kind === 'blunder')));
 
   function render() {
     if (!view?.position || !current(view)) return;
     const evaluation = activeScore();
     const label = evaluation ? studyScoreSummary(evaluation.score) : 'この局面は未解析';
     const known = sourceColor(view.game);
-    el('assessment').textContent = evaluation ? `${label} · 白基準 ${studyScoreText(evaluation.score)}` : label;
-    const advantage = el('advantage');
-    advantage.dataset.evaluated = String(Boolean(evaluation));
-    advantage.dataset.flipped = String(view.flipped);
-    advantage.setAttribute('aria-label', evaluation ? `局面評価（白視点） ${studyScoreText(evaluation.score)}、${label}` : '局面評価は未解析');
-    el('board-eval').textContent = evaluation ? studyScoreText(evaluation.score) : '未解析';
+    el('assessment').textContent = branch?.highlightLine && branch.step === 1 && !record.single[positionKey()]
+      ? '推奨手の予測評価 · 白基準 ' + studyScoreText(evaluation.score) : evaluation ? `${label} · 白基準 ${studyScoreText(evaluation.score)}` : label;
+    renderStudyEvaluation(el('advantage'), el('board-eval'), evaluation?.score, view.flipped, '未解析');
     if (evaluation) {
-      advantage.style.setProperty('--white-share', (studyWhiteShare(evaluation.score) * 100) + '%');
       const own = studyGraphValue(evaluation.score) * (known === 'w' ? 1 : -1);
-      el('your-color').textContent = known ? `使用色 ${chessColorNames[known]} · ${own > 39 ? '有利' : own < -39 ? '不利' : 'ほぼ互角'}` : '';
+      el('your-color').textContent = known ? '使用色 ' + chessColorNames[known] + ' · ' + (own > 39 ? '有利' : own < -39 ? '不利' : 'ほぼ互角') : '';
     } else el('your-color').textContent = '';
     const single = record.single[positionKey()];
     el('depth').textContent = evaluation
@@ -405,7 +526,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
         element('p', `深さ ${line.depth} · ${line.san.join(' ')}`));
       return li;
     }));
-    const firstCandidate = evaluation?.candidates.find(line => line.move);
+    const firstCandidate = evaluation?.candidates?.find(line => line.move);
     const fen = firstCandidate ? outputPosition().game.fen() : null;
     const variation = fen ? firstCandidate.pv.slice(0, 3) : [];
     const facts = variation.length && studyPv(fen, variation).length === variation.length ? practiceLineFacts(fen, variation) : null;
@@ -414,7 +535,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     const partial = record.scores.some(Boolean);
     el('results').hidden = !partial;
     el('graph-empty').hidden = partial;
-    el('batch').disabled = loading || Boolean(job);
+    el('batch').disabled = el('highlight-analyze').disabled = loading || Boolean(job);
     el('position').disabled = loading || Boolean(job);
     el('stop').disabled = !job;
     el('stop').hidden = el('stop-local').hidden = !job || job.mode === 'personal';
@@ -485,6 +606,8 @@ function createGameStudyUI({ current, goToPly, repaint }) {
       if (count) rookoriAnalytics.event('personal_practice_generated');
       if (view !== owner) return;
       updatePracticeCount(owner, chosen[0].sourceKey);
+      const practice = el('highlights').querySelector('.highlight-practice');
+      if (selectedMoment && practice) refreshHighlightPractice(selectedMoment, practice);
       pendingQuestions = [];
       showPersonalCandidates();
       personalStatus(`${count}問を追加しました。${count < chosen.length ? '登録済みの局面とその学習記録を残しました。' : ''}`
@@ -624,6 +747,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     record.version = stockfishEngine.version;
     record.analyzed = new Date().toISOString();
     const count = game.positions.length;
+    highlights();
     const neededAnalysis = game.positions.some((position, ply) => !record.scores[ply] && ply < count - 1);
     const prefix = game.cpu?.origin?.moves ?? [];
     const moves = [...prefix, ...studyMainMoves(game, count - 1)];
@@ -634,28 +758,43 @@ function createGameStudyUI({ current, goToPly, repaint }) {
         if (record.scores[ply]) continue;
         const fen = game.positions[ply].fen;
         const turn = fen.split(' ')[1];
+        if (ply === count - 1) {
+          const board = new chessRules.Chess(fen);
+          const terminal = board.isCheckmate() ? { unit: 'mate', value: 0, winner: otherChessColor(turn) }
+            : board.isStalemate() || board.isInsufficientMaterial() ? { unit: 'cp', value: 0 } : null;
+          const previous = record.scores[ply - 1];
+          if (terminal && previous) {
+            record.scores[ply] = { score: terminal, depth: previous.depth, move: null, bestmove: null, pv: [], san: [], candidates: [] };
+            continue;
+          }
+        }
         note(`解析中 ${ply + 1} / ${count}局面 · ${ply}手の直後`);
         const result = await work.engine.search(mode, { fen: game.cpu?.origin?.initialFen ?? game.initialFen,
           moves: moves.slice(0, prefix.length + ply) });
         if (job !== work) return;
         record.scores[ply] = studyEngineResult(result, turn, fen);
-        if ((ply + 1) % 10 === 0) persist();
+        if ((ply + 1) % 10 === 0) { persist(); highlights(); }
         render();
       }
-      if (job === work) { completed = true; note('対局解析が完了しました。'); }
+      if (job === work) {
+        completed = record.scores.filter(Boolean).length === count;
+        note(completed ? '対局解析が完了しました。' : '取得できた評価を表示しています。未解析の局面は集計から除きます。');
+      }
     } catch { if (job === work) note('解析を続けられませんでした。完了した局面は確認できます。'); }
     finally {
       if (job === work) {
+        const summary = el('status').textContent;
         stop();
         render();
-        highlights();
+        if (completed || record.scores.some(Boolean)) selectTab('highlights');
+        else highlights();
+        note(summary);
         repaint();
         if (completed && neededAnalysis && personalEligibility(game) === 'finished'
           && game.positions.every((position, ply) => ply === count - 1 || Boolean(record.scores[ply]))) {
           rookoriAnalytics.event('game_review_complete');
         }
         if (completed && !['sample', 'live'].includes(personalEligibility(game))) {
-          selectTab('analysis');
           generateQuestions(null, true);
         }
       }
@@ -664,7 +803,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
 
   el('fork').addEventListener('click', newBranch);
   el('return').addEventListener('click', () => {
-    goToPly(view.position.ply);
+    goToPly(view.position.ply + Number(Boolean(branch?.highlightLine)));
     el('fork').focus({ preventScroll: true });
   });
   el('branch-root').addEventListener('click', () => branchStep(0));
@@ -688,6 +827,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
   });
   el('position').addEventListener('click', analyzePosition);
   el('batch').addEventListener('click', analyzeGame);
+  el('highlight-analyze').addEventListener('click', analyzeGame);
   function cancel(event) {
     stop('解析を停止しました。');
     render();
@@ -703,7 +843,7 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     const canvasX = (event.clientX - bounds.left) / bounds.width * event.currentTarget.width;
     goToPly(Math.round((canvasX - 8) / (event.currentTarget.width - 16) * (view.game.positions.length - 1)));
   });
-  el('cpu').addEventListener('click', startCpu);
+  el('cpu').addEventListener('click', () => startCpu());
   for (const tab of tabs) {
     const select = (index, focus) => selectTab(tabs[index].id.slice('review-tab-'.length), focus);
     tab.addEventListener('click', () => select(tabs.indexOf(tab), false));
@@ -724,5 +864,14 @@ function createGameStudyUI({ current, goToPly, repaint }) {
     } catch { return '解析状況を確認できません'; }
   }
   return { open, close, changed, play, branchStep, resetBranch, outputPosition, render, highlights,
-    savedProgress, branch: () => branch, hints: () => activeScore()?.move ? [activeScore().move] : [] };
+    savedProgress, branch: () => branch, arrows: () => {
+      if (!selectedMoment || branch || view?.position.ply !== selectedMoment.ply - 1
+        || byId('game-player').dataset.reviewTab !== 'highlights') return [];
+      const best = selectedMoment.before.bestmove;
+      const actual = selectedMoment.move;
+      return [{ from: actual.from, to: actual.to, kind: 'actual' }, ...(studyMovePattern.test(best) && best !== studyMoveCode(actual)
+        ? [{ from: best.slice(0, 2), to: best.slice(2, 4), kind: 'recommended' }] : [])];
+    }, hints: () => selectedMoment && !branch && view?.position.ply === selectedMoment.ply - 1
+      && byId('game-player').dataset.reviewTab === 'highlights' ? [studyMoveCode(selectedMoment.move), selectedMoment.before.move].filter(Boolean)
+      : activeScore()?.move ? [activeScore().move] : [] };
 }

@@ -4,7 +4,7 @@ function createChessBoard(board, promotionDialog, {
   position, play, onMove, feedback, onIllegal = feedback,
   isFlipped = () => false, canPlay = () => !position().outcome,
   editSquare, editDrag, editSelected = () => null, hints = () => [], canSelect = () => true,
-  explanation = () => null,
+  explanation = () => null, arrows = () => [],
 }) {
   const colorNames = chessColorNames;
   const pieceNames = { p: 'ポーン', n: 'ナイト', b: 'ビショップ', r: 'ルーク', q: 'クイーン', k: 'キング' };
@@ -99,16 +99,16 @@ function createChessBoard(board, promotionDialog, {
       return button;
     });
     board.replaceChildren(...buttons);
-    if (diagram?.move) {
+    for (const move of diagram?.move ? [diagram.move] : arrows()) {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'practice-arrow');
+      svg.setAttribute('class', 'practice-arrow' + (move.kind ? ' board-arrow-' + move.kind : ''));
       svg.setAttribute('viewBox', '0 0 8 8');
       svg.setAttribute('aria-hidden', 'true');
       const point = square => {
         const i = positions.findIndex(position => position.square === square);
         return [i % 8 + .5, Math.floor(i / 8) + .5];
       };
-      const [x, y] = point(diagram.move.from), [toX, toY] = point(diagram.move.to);
+      const [x, y] = point(move.from), [toX, toY] = point(move.to);
       const length = Math.hypot(toX - x, toY - y);
       const dx = (toX - x) / length, dy = (toY - y) / length;
       const arrow = document.createElementNS(svg.namespaceURI, 'path');

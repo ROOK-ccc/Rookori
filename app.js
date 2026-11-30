@@ -6,6 +6,9 @@ let answers = [];
 let questionIndex = 0;
 let displayedRoute;
 let lastOpeningAnswers;
+let screenMotion;
+let pendingScroll;
+const screenScroll = new Map();
 
 const quizBackLabels = {
   beginner: '初心者向けガイドに戻る',
@@ -37,6 +40,30 @@ function setRowAction(link) {
   return link;
 }
 
+
+function motionIn(node, kind) {
+  if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches || typeof node.animate !== 'function') return;
+  for (const animation of node.getAnimations()) if (animation.id === 'rookori-entry') animation.cancel();
+  const direction = kind === 'push' ? '12px' : kind === 'back' ? '-12px' : '0';
+  const motion = getComputedStyle(document.documentElement);
+  const duration = Number.parseFloat(motion.getPropertyValue(kind === 'fade' ? '--motion-fade' : '--motion-page')) || 165;
+  node.animate([{ opacity: .65, ...(kind !== 'fade' && { transform: 'translateX(' + direction + ')' }) },
+    { opacity: 1, ...(kind !== 'fade' && { transform: 'translateX(0)' }) }], {
+    id: 'rookori-entry', duration, easing: motion.getPropertyValue('--motion-ease').trim() || 'ease-out',
+  });
+}
+
+function rememberScreenScroll(path) {
+  screenScroll.delete(path);
+  screenScroll.set(path, window.scrollY);
+  if (screenScroll.size > 120) screenScroll.delete(screenScroll.keys().next().value);
+}
+
+function navigationMotion(target, from, back = false) {
+  const isDetail = route => route?.includes('/') || ['progress', 'your-style', 'profile', 'goals', 'result'].includes(route);
+  return back && isDetail(from) || isDetail(from) && !isDetail(target) ? 'back' : isDetail(target) ? 'push' : 'fade';
+}
+
 function showScreen(id, focusTarget) {
   if (id === 'backup') { learningPages.homePreferences(); refreshDiagnosisBackupLinks(); }
   document.body.dataset.screen = id;
@@ -46,7 +73,12 @@ function showScreen(id, focusTarget) {
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.hidden = screen.id !== id;
   });
-  window.scrollTo(0, 0);
+  const position = pendingScroll ?? 0;
+  pendingScroll = undefined;
+  window.scrollTo(0, position);
+  if (screenMotion) motionIn(id === 'quiz' ? byId('quiz').querySelector('#question-title').parentElement : byId(id), screenMotion);
+  else if (id === 'quiz') motionIn(byId('question-title'), 'fade');
+  screenMotion = undefined;
   byId(focusTarget).focus({ preventScroll: true });
   rookoriAnalytics.screen(id, displayedRoute?.path);
   siteMenu.markTab(id, displayedRoute?.path);
@@ -186,6 +218,9 @@ function goTo(path, data = {}) {
     if (path === 'home' || path === 'learn') renderSite();
     return;
   }
+  rememberScreenScroll(from);
+  screenMotion = navigationMotion(path, from);
+  pendingScroll = undefined;
   const entry = { ...data, path, from };
   try {
     history.pushState(entry, '', siteAddress(location.href, path, data));
@@ -431,5 +466,12 @@ byId('next').addEventListener('click', () => {
 });
 
 history.scrollRestoration = 'manual';
-window.addEventListener('popstate', renderSite);
+window.addEventListener('popstate', () => {
+  const from = displayedRoute?.path;
+  if (from && from !== readSiteRoute(location.href, history.state).path) rememberScreenScroll(from);
+  const target = readSiteRoute(location.href, history.state).path;
+  screenMotion = navigationMotion(target, from, target !== history.state?.from && from?.includes('/'));
+  if (displayedRoute?.path !== target) pendingScroll = screenScroll.get(target) ?? 0;
+  renderSite();
+});
 window.addEventListener('DOMContentLoaded', renderSite, { once: true });

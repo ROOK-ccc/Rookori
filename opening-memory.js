@@ -1,7 +1,7 @@
 const openingHistoryKey = 'chesspath.opening-history.v1';
 
 function openingDefaultColor(opening) {
-  return opening.slot === 'white' ? 'w' : 'b';
+  return ['blackE4', 'blackD4'].includes(opening.slot) ? 'b' : 'w';
 }
 
 function openingNotation(opening) {

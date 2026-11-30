@@ -54,10 +54,11 @@ function studyEngineResult(result, turn, fen) {
   return best ? { ...best, candidates: lines, bestmove: result.move } : null;
 }
 
-function studyScoreText(score) {
+function studyScoreText(score, perspective = 'w') {
   if (!score) return '—';
-  if (score.unit === 'mate') return (score.winner === 'b' ? '−' : '') + 'M' + score.value;
-  return (score.value > 0 ? '+' : '') + (score.value / 100).toFixed(1);
+  if (score.unit === 'mate') return (score.winner !== perspective ? '−' : '') + 'M' + score.value;
+  const value = perspective === 'w' ? score.value : -score.value;
+  return (value > 0 ? '+' : '') + (value / 100).toFixed(1);
 }
 
 function studyScoreSummary(score) {
@@ -80,6 +81,27 @@ function studyTimelineScore(record, ply) {
 
 function studyWhiteShare(score) {
   return (studyGraphLimit + studyGraphValue(score)) / (2 * studyGraphLimit);
+}
+
+
+function renderStudyEvaluation(bar, text, score, flipped, fallback) {
+  bar.dataset.evaluated = String(Boolean(score));
+  bar.dataset.flipped = String(flipped);
+  if (score) bar.style.setProperty('--white-fraction', String(studyWhiteShare(score)));
+  else bar.style.removeProperty('--white-fraction');
+  const label = score ? '白基準 ' + studyScoreText(score) + ' ／ ' + studyScoreSummary(score) : fallback;
+  bar.setAttribute('aria-label', label);
+  text.textContent = text.id === 'game-study-board-eval' && score ? studyScoreText(score) : label;
+}
+
+function studyHighlightMoments(events, side, filter) {
+  const negative = new Set(['inaccuracy', 'mistake', 'blunder']);
+  return events.filter(({ grade, move }) => {
+    if (filter === 'blunder') return grade.kind === 'blunder';
+    if (filter === 'own' && side) return move.color === side && negative.has(grade.kind);
+    if (filter === 'opponent' && side) return move.color !== side && negative.has(grade.kind);
+    return negative.has(grade.kind) || move.san.endsWith('#');
+  });
 }
 
 function studyMoveGrade(before, after, move, { forced = false, terminalWinner = null } = {}) {

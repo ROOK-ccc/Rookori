@@ -1,3 +1,4 @@
+const cpuEvaluationKey = 'rookori.cpu-evaluation.v1';
 const cpuLevels = [
   { name: 'ポーン', piece: 'P', description: 'ルールを覚えたばかり' },
   { name: 'ナイト', piece: 'N', description: '駒の動きを理解している' },

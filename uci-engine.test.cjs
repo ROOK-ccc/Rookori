@@ -43,7 +43,7 @@ test('UCI起動・探索・中断を順序通り扱い、破棄した探索結�
 test('接続失敗を呼び出し元に返し、オンライン対局中は探索用途を許可しない', async () => {
   const client = createUciEngine(() => { throw new Error('fetch'); });
   await assert.rejects(client.start(), /通信/);
-  for (const purpose of ['opponent', 'hint', 'analysis', 'analysis-lesson']) assert.equal(engineUseAllowed(purpose, { liveOnline: true }), false);
+  for (const purpose of ['opponent', 'hint', 'analysis', 'analysis-lesson', 'analysis-live']) assert.equal(engineUseAllowed(purpose, { liveOnline: true }), false);
 });
 
 test('配布されたStockfish WASMが6難易度で合法手を返し、弱体化を解除したヒントを返す', async t => {
@@ -91,7 +91,9 @@ test('配布されたStockfish WASMが6難易度で合法手を返し、弱体�
   ]) {
     const board = new Chess();
     for (const san of sans.split(' ')) board.move(san);
-    const data = await client.search({ ...stockfishProfile('analysis-lesson', 1, Infinity, 0, 5), fen: board.fen(), depth: 10, ms: 1500 });
+    // Finish the same depth at slower test runners before comparing the styles.
+    const data = await client.search({ ...stockfishProfile('analysis-lesson', 1, Infinity, 0, 5),
+      fen: board.fen(), depth: 10, ms: 6500 });
     const balanced = chooseStyledCpuMove(board, data, { level: 3, style: 'balanced' });
     for (const style of styles) {
       const chosen = chooseStyledCpuMove(board, data, { level: 3, style });
@@ -100,4 +102,15 @@ test('配布されたStockfish WASMが6難易度で合法手を返し、弱体�
     }
   }
   assert.deepEqual([...changed].sort(), [...styles].sort());
+});
+
+test('対戦中の評価は短時間・強さ制限なしで、対戦側の難易度設定を変更しない', () => {
+  const opponent = stockfishProfile('opponent', 3);
+  const evaluation = stockfishProfile('analysis-live');
+  assert.equal(evaluation.ms, 55);
+  assert.equal(evaluation.depth, 9);
+  assert.equal(evaluation.options.UCI_LimitStrength, false);
+  assert.equal(evaluation.options.MultiPV, 1);
+  assert.deepEqual(stockfishProfile('opponent', 3), opponent);
+  assert.equal(opponent.options.UCI_LimitStrength, true);
 });

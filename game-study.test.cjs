@@ -7,11 +7,11 @@ const { runInNewContext } = require('node:vm');
 
 const source = ['vendor/chess.js', 'cpu-game.js', 'game-review.js', 'game-study.js']
   .map(file => readFileSync(join(__dirname, file), 'utf8')).join('\n');
-const { parseReviewGames, studyPosition, studyPlay, studyVariations, studyEngineResult, studyScoreText, studyGraphValue,
+const { parseReviewGames, studyPosition, studyPlay, studyVariations, studyEngineResult, studyScoreText, studyHighlightMoments, studyReviewGrades, studyGraphValue,
   studyMoveGrade, CpuMatch, cpuSnapshot, restoreCpuSnapshot, cpuPgn, cpuStartingPosition, studyContentKey,
   cpuReviewGame, makeGameBackup, validateGameBackup, studyProgressLabel, studyTimelineScore, studyWhiteShare, reviewRecentTime } =
 runInNewContext(source + '\n({ parseReviewGames, studyPosition, studyPlay,'
-  + 'studyVariations, studyEngineResult, studyScoreText, studyGraphValue, studyMoveGrade, CpuMatch, cpuSnapshot,'
+  + 'studyVariations, studyEngineResult, studyScoreText, studyHighlightMoments, studyReviewGrades, studyGraphValue, studyMoveGrade, CpuMatch, cpuSnapshot,'
   + 'restoreCpuSnapshot,cpuPgn,cpuStartingPosition,studyContentKey,cpuReviewGame,makeGameBackup,validateGameBackup,'
   + 'studyProgressLabel,studyTimelineScore,studyWhiteShare,reviewRecentTime })',
 { crypto: webcrypto, performance, TextEncoder });
@@ -119,4 +119,18 @@ test('局面指定のCPU対戦は終了した局面を拒否し、過去の同�
   assert.equal(match.drawClaim(), 'threefold');
   const [mate] = parseReviewGames('1. f3 e5 2. g4 Qh4# 0-1');
   assert.throws(() => cpuStartingPosition(seed(mate, 4)), /対局できません/);
+});
+
+test('重要局面を着手した側で絞り、形勢とメイトの符号を視点に合わせる', () => {
+  const game = parseReviewGames('1. e4 e5 2. Nf3 Nc6 *')[0];
+  const scores = [0, -320, 210, 190, 150].map(value => ({
+    score: { unit: 'cp', value }, depth: 10, move: null,
+  }));
+  const grades = studyReviewGrades(game, scores);
+  assert.deepEqual(Array.from(studyHighlightMoments(grades, 'b', 'own'), row => row.ply), [2]);
+  assert.deepEqual(Array.from(studyHighlightMoments(grades, 'b', 'opponent'), row => row.ply), [1]);
+  assert.deepEqual(Array.from(studyHighlightMoments(grades, 'b', 'blunder'), row => row.ply), [1, 2]);
+  assert.equal(studyScoreText(scores[2].score, 'b'), '-2.1');
+  assert.equal(studyScoreText({ unit: 'mate', value: 3, winner: 'b' }, 'b'), 'M3');
+  assert.equal(studyScoreText({ unit: 'mate', value: 3, winner: 'w' }, 'b'), '−M3');
 });

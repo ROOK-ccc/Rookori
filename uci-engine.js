@@ -156,6 +156,7 @@ const stockfishOpponentLevels = [
 const stockfishStudyProfiles = {
   hint: { skill: 20, depth: 16, ms: 650 },
   analysis: { skill: 20, depth: 22, ms: 1500, candidates: 3 },
+  'analysis-live': { depth: 9, ms: 55, candidates: 1 },
   'analysis-quick': { depth: 10, ms: 65, candidates: 1 },
   'analysis-detail': { depth: 16, ms: 260, candidates: 3 },
   'analysis-branch': { depth: 22, ms: 900, candidates: 3 },

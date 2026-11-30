@@ -60,7 +60,10 @@ const siteMenu = (() => {
       : ['learn', 'beginner', 'improve', 'intro', 'intro-lesson', 'intro-summary', 'openings',
         'opening-study', 'opening-practice'].includes(screen) || path === 'learn' ? 'learn'
       : 'discover';
-    for (const link of document.querySelectorAll('.app-tabs a')) {
+    const nav = document.querySelector('.app-tabs');
+    const links = [...nav.querySelectorAll('a')];
+    nav.style.setProperty('--active-tab', Math.max(0, links.findIndex(link => link.hash === '#' + tab)));
+    for (const link of links) {
       if (link.hash === '#' + tab) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }

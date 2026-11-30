@@ -9,6 +9,7 @@ function validSavedTypeResult(value) {
 }
 
 const migrationSettings = new Map([
+  [cpuEvaluationKey, value => typeof value === 'boolean'],
   [cpuSettingsKey, value => learningObject(value) && cpuSettingsMatch(normalizeCpuSettings(value), value)],
   [cpuMaterialKey, value => ['practice', 'match'].every(mode =>
     ['captures', 'score'].every(key => typeof value?.[mode]?.[key] === 'boolean'))],

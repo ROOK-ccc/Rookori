@@ -508,7 +508,7 @@
         <div class="study-board-area">
           <div class="study-board-bar">
             <p id="study-turn" class="study-turn"></p>
-            <button class="text-button" id="study-flip" type="button" hidden>黒を手前にする</button>
+            <button class="text-button" id="study-flip" type="button">黒を手前にする</button>
           </div>
           <div id="study-board" class="study-board" role="group" aria-label="チェス盤" aria-describedby="study-instructions"></div>
         </div>
@@ -777,6 +777,8 @@
             <label><input type="checkbox" id="cpu-show-material"> 駒得の数値</label>
             <p class="cpu-help">駒得は盤に残っている駒の価値の差です。局面全体の有利・不利は、駒の位置やキングの安全などでも変わります。</p>
           </fieldset>
+          <label class="cpu-evaluation-setting"><input type="checkbox" id="cpu-eval-setup"> リアルタイム形勢評価</label>
+          <p class="cpu-help">対局中の形勢を、チェス盤横の評価バーで確認できます。</p>
           <p id="cpu-form-error" role="alert"></p>
           <button class="button primary" type="submit">対局を始める</button>
         </form>
@@ -793,7 +795,8 @@
         <div class="study-layout cpu-layout">
           <div class="cpu-board-column">
             <div class="cpu-side"><div><strong id="cpu-opponent"></strong><p id="cpu-opponent-color"></p><div class="cpu-material" id="cpu-opponent-material" hidden></div></div><span class="cpu-clock" id="cpu-opponent-clock" aria-label="コンピューターの残り時間"></span></div>
-            <div class="study-board" id="cpu-board" role="group" aria-label="対局のチェス盤"></div>
+            <div class="review-board-row cpu-evaluation-row"><div id="cpu-advantage" class="review-evaluation" role="img" hidden></div><div class="study-board" id="cpu-board" role="group" aria-label="対局のチェス盤"></div></div>
+            <p id="cpu-eval-text" class="cpu-help" hidden></p>
             <div class="cpu-side"><div><strong>あなた</strong><p id="cpu-player-color"></p><div class="cpu-material" id="cpu-player-material" hidden></div></div><span class="cpu-clock" id="cpu-player-clock" aria-label="あなたの残り時間"></span></div>
             <p class="cpu-status" id="cpu-status" role="status"></p>
             <p id="cpu-feedback" role="status"></p>
@@ -805,6 +808,7 @@
               <button class="button secondary" id="cpu-draw" type="button" hidden>引き分けを請求</button>
               <button class="button secondary" id="cpu-resign" type="button">投了</button>
               <button class="button secondary" id="cpu-restart" type="button">再戦</button>
+              <details class="cpu-live-settings"><summary>表示設定</summary><label><input type="checkbox" id="cpu-eval-live"> リアルタイム形勢評価</label></details>
               <button class="text-button" id="cpu-settings-back" type="button">対局設定に戻る</button>
             </div>
             <section id="cpu-result" class="cpu-result" aria-labelledby="cpu-result-title" hidden>
@@ -950,31 +954,6 @@
               <button class="text-button" id="game-study-fork" type="button">別の手を試す</button>
               <button class="text-button" id="game-study-return" type="button" hidden>本譜へ戻る</button>
             </div>
-            <section class="review-graph game-card" aria-labelledby="game-study-graph-title">
-              <h2 id="game-study-graph-title">評価値グラフ</h2>
-              <p id="game-study-graph-empty">対局全体を解析すると、ここに評価の推移が表示されます。現在の局面だけの解析は盤の左に表示されます。</p>
-              <div id="game-study-results" hidden>
-                <div class="review-plot">
-                  <div class="review-plot-labels" aria-hidden="true"><span>白有利</span><span>黒有利</span></div>
-                  <canvas id="game-study-graph" width="560" height="136" aria-label="横軸は対局の進行、縦軸は白視点の評価。中央線は互角です。"></canvas>
-                </div>
-                <div class="review-graph-axis" aria-hidden="true"><span>最初</span><span>最後</span></div>
-                <label for="game-study-graph-position" class="review-graph-picker">グラフの局面
-                  <input id="game-study-graph-position" type="range" min="0" step="1" value="0">
-                </label>
-                <p id="game-study-graph-current"></p>
-                <details><summary>グラフの読み方と解析条件</summary>
-                  <p>中央は互角です。空白は未解析、四角はメイト、ひし形は大きく評価が変わった局面です。±5を超える評価は端に表示します。</p>
-                  <p id="game-study-source-conditions"></p>
-                </details>
-              </div>
-              <div class="review-analysis-actions">
-                <button class="button secondary" id="game-study-batch" type="button">対局全体を解析する</button>
-                <button class="text-button" id="game-study-stop" type="button" disabled hidden>解析を停止する</button>
-              </div>
-              <p class="game-status" id="game-study-status" role="status"></p>
-              <p class="game-status" id="game-study-storage" role="status"></p>
-            </section>
           </div>
           <div class="game-side review-side">
             <div id="review-tabs" class="review-tabs" role="tablist" aria-label="対局の詳しい振り返り">
@@ -985,10 +964,16 @@
             </div>
             <div id="review-panel-highlights" role="tabpanel" aria-labelledby="review-tab-highlights" tabindex="0" hidden>
               <p id="game-study-highlights-empty" class="game-card">対局全体を解析すると、振り返りたい指し手をここで確認できます。</p>
+              <button class="button secondary" id="game-study-highlight-analyze" type="button">対局全体を解析する</button>
               <section class="game-card study-highlights-section" id="game-study-highlights-section" aria-labelledby="game-study-highlights-title" hidden>
                 <h2 id="game-study-highlights-title">対局のハイライト</h2>
                 <p id="game-study-overview"></p>
-                <ul id="game-study-highlights" class="game-history"></ul>
+                                <div id="game-study-highlight-controls">
+                  <div class="study-mode-links"><label>表示 <select id="game-study-highlight-filter"><option value="own">自分のミス</option><option value="opponent">相手のミス</option><option value="all">すべての重要局面</option><option value="blunder">大きなミスのみ</option></select></label>
+                    <label>局面を選ぶ <select id="game-study-highlight-choice"></select></label></div>
+                  <div class="study-mode-links highlight-nav"><button class="button secondary" id="game-study-highlight-prev" type="button">前の重要局面</button><button class="button secondary" id="game-study-highlight-next" type="button">次の重要局面</button><button class="text-button" id="game-study-highlight-blunder" type="button">次の大きなミス</button></div>
+                </div>
+                <div id="game-study-highlights"></div>
               </section>
             </div>
             <div id="review-panel-analysis" role="tabpanel" aria-labelledby="review-tab-analysis" tabindex="0">
@@ -1115,7 +1100,32 @@
             </div>
               <div class="study-mode-links"><button class="button secondary" id="game-study-cpu" type="button">この局面からCPUと対戦する</button></div>
             </div>
-          </div>
+            <section class="review-graph game-card" aria-labelledby="game-study-graph-title">
+              <h2 id="game-study-graph-title">評価値グラフ</h2>
+              <p id="game-study-graph-empty">対局全体を解析すると、ここに評価の推移が表示されます。現在の局面だけの解析は盤の左に表示されます。</p>
+              <div id="game-study-results" hidden>
+                <div class="review-plot">
+                  <div class="review-plot-labels" aria-hidden="true"><span>白有利</span><span>黒有利</span></div>
+                  <canvas id="game-study-graph" width="560" height="136" aria-label="横軸は対局の進行、縦軸は白視点の評価。中央線は互角です。"></canvas>
+                </div>
+                <div class="review-graph-axis" aria-hidden="true"><span>最初</span><span>最後</span></div>
+                <label for="game-study-graph-position" class="review-graph-picker">グラフの局面
+                  <input id="game-study-graph-position" type="range" min="0" step="1" value="0">
+                </label>
+                <p id="game-study-graph-current"></p>
+                <details><summary>グラフの読み方と解析条件</summary>
+                  <p>中央は互角です。空白は未解析、四角はメイト、ひし形は大きく評価が変わった局面です。±5を超える評価は端に表示します。</p>
+                  <p id="game-study-source-conditions"></p>
+                </details>
+              </div>
+              <div class="review-analysis-actions">
+                <button class="button secondary" id="game-study-batch" type="button">対局全体を解析する</button>
+                <button class="text-button" id="game-study-stop" type="button" disabled hidden>解析を停止する</button>
+              </div>
+              <p class="game-status" id="game-study-status" role="status"></p>
+              <p class="game-status" id="game-study-storage" role="status"></p>
+            </section>
+        </div>
         </div>
         <dialog id="game-study-promotion" class="promotion-dialog" aria-labelledby="game-study-promotion-title">
           <form method="dialog">
@@ -1307,9 +1317,11 @@
         <a class="button secondary" href="#personal">自分専用の練習問題</a>
         <a class="button primary" href="#general">練習問題集</a>
       </nav>
-      <section id="dashboard-practice-next" aria-labelledby="dashboard-practice-next-title" hidden><h2 id="dashboard-practice-next-title">次に取り組むこと</h2><div></div></section>
-      <section class="dashboard-feature" id="dashboard-recommendation"><h2>今日のおすすめ</h2><div id="dashboard-next" class="daily-next"></div></section>
-      <section id="dashboard-plan"></section>
+      <section class="dashboard-feature" aria-labelledby="dashboard-menu-title"><h2 id="dashboard-menu-title">今日の学習メニュー</h2>
+        <div id="dashboard-recommendation"><h3>今日の優先項目</h3><div id="dashboard-next" class="daily-next"></div></div>
+        <div id="dashboard-practice-next" hidden><h3>練習のおすすめ</h3><div></div></div>
+        <div id="dashboard-plan"></div>
+      </section>
       <div id="dashboard-personal-progress" hidden></div>
       <a class="row-action" href="#backup">ホーム画面の表示設定<svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a>
       <section class="home-section home-updates" aria-label="最新アップデート"><div class="home-updates-heading"><h2><svg class="ui-icon" aria-hidden="true"><use href="#ui-daily"></use></svg>最新アップデート</h2><span class="home-version" data-site-version></span></div><a class="row-action" href="#updates"><span>更新内容を見る</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#roadmap"><span>開発の歩みと今後のロードマップ</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
@@ -1686,9 +1698,6 @@
   <footer class="site-footer"><div class="shell">
     <div class="footer-brand"><strong>Rookori</strong> <a href="#updates" data-site-version aria-label="現在のバージョンと更新履歴"></a></div>
     <nav class="footer-links" aria-label="フッター">
-      <a href="https://rookrori.com/openings/" data-reading-link>オープニング教材</a>
-      <a href="https://rookrori.com/guides/" data-reading-link>チェスの学習ガイド</a>
-      <a href="https://rookrori.com/practice/" data-reading-link>チェスの練習方法</a>
       <a href="#welcome">はじめての利用ガイド</a>
       <a href="#roadmap">これまでと、これから</a>
       <a href="#privacy">アクセス解析とプライバシー</a>
