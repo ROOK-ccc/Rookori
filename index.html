@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="チェスの勉強、もう迷わない。Rookori（ルーコリ）は初心者から中級者までの日本語チェス学習サイトです。駒の動きから定跡の練習、対局の振り返りまで、自分のペースで学べます。">
+  <meta name="description" content="Rookori（ルーコリ）は初心者から中級者まで使える日本語のチェス学習サイトです。チェスの基本、定跡、練習問題、CPU対戦、棋譜の振り返りを無料で利用できます。">
   <title>Rookori（ルーコリ）｜初心者から学べる日本語チェス学習サイト</title>
   <!-- PUBLIC_SITE_METADATA -->
   <link rel="icon" type="image/png" sizes="192x192" href="brand/rookori.png">
@@ -13,8 +13,8 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:site_name" content="Rookori">
-  <meta property="og:title" content="Rookori（ルーコリ） | チェスの旅を、共に。">
-  <meta property="og:description" content="はじめての一手から、もっと強くなるその先まで。チェスの基本・診断・オープニング・対局復習を日本語で。">
+  <meta property="og:title" content="Rookori（ルーコリ） | 日本語で学ぶチェス">
+  <meta property="og:description" content="チェスの基本、定跡、練習問題、CPU対戦、棋譜の振り返りを日本語で利用できます。">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="720">
   <meta property="og:image:height" content="720">
@@ -103,6 +103,7 @@
     <symbol id="ui-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
     <symbol id="ui-chat" viewBox="0 0 24 24"><path d="M20 16H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8m-8 3h5"/></symbol>
   </svg>
+  <button class="button primary skip-to-content" id="skip-to-content" type="button">本文へ移動</button>
   <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#home" aria-label="Rookori（ルーコリ） ホーム"><img class="brand-mark" src="brand/rookori.png" width="36" height="36" alt="">Rookori</a>
@@ -157,7 +158,7 @@
         </section>
         <section class="menu-group">
           <h3>その他</h3>
-          <a href="#roadmap"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"></use></svg>Rookoriのこれまでと、これから</a>
+          <a href="#roadmap"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"></use></svg>開発ロードマップ</a>
           <a href="#welcome"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"></use></svg>はじめての利用ガイド</a>
           <a href="#glossary"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"></use></svg>チェス用語集</a>
           <a href="#about"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"></use></svg>Rookoriについて</a>
@@ -179,8 +180,8 @@
   <aside class="shell analytics-notice migration-notice" id="site-migration-notice" aria-labelledby="site-migration-title" hidden>
     <img class="migration-logo" src="brand/rookori.png" alt="" width="48" height="48">
     <div>
-      <h2 id="site-migration-title">新しい場所で、旅の続きを。</h2>
-      <p>Rookoriは独自ドメインへ移転しました。これからも、チェスの旅を、共に。</p>
+      <h2 id="site-migration-title">Rookoriの移転案内</h2>
+      <p>Rookoriの公開先は rookrori.com に移転しました。</p>
       <div class="analytics-actions">
         <a class="button primary" id="site-migration-link" href="__SITE_MIGRATION_URL__" rel="noreferrer">新しいRookoriへ</a>
         <a class="button secondary" href="#backup">学習データをバックアップ</a>
@@ -205,13 +206,11 @@
     <section id="home" class="screen">
       <div class="hero">
         <div class="hero-copy">
-          <p class="hero-tagline">チェスの旅を、共に。</p>
-          <h1 id="home-title" tabindex="-1">チェスの勉強、<em>もう迷わない。</em></h1>
-          <p class="hero-description">はじめての一手から、もっと強くなるその先まで。</p>
-          <p class="hero-description">Rookori（ルーコリ）は、初心者から中級者まで無料で使える日本語のチェス学習サイトです。駒の動かし方から、自分のペースで始められます。</p>
+          <h1 id="home-title" tabindex="-1">日本語で学ぶチェス</h1>
+          <p class="hero-description">駒の動かし方を学び、練習問題やコンピューター対戦に取り組めます。対局の振り返りにも使えます。</p>
           <div class="hero-actions">
             <a class="button hero-button" id="home-start" href="#intro">チェスの基本を学ぶ</a>
-            <a class="button hero-secondary" href="#personal">自分の対局から練習する</a>
+            <a class="button hero-secondary" href="#personal">対局から練習問題を作る</a>
           </div>
           <div id="home-personal-progress" hidden></div>
         </div>
@@ -239,35 +238,35 @@
         <a href="#general"><svg class="ui-icon" aria-hidden="true"><use href="#ui-learn"></use></svg>練習問題集</a>
       </nav>
       <section id="welcome-guide" class="opening-card" aria-labelledby="welcome-title" hidden>
-        <h2 id="welcome-title" tabindex="-1">今日は何をしてみたいですか？</h2>
+        <h2 id="welcome-title" tabindex="-1">はじめての利用ガイド</h2>
         <div class="welcome-choices">
-          <a class="button secondary" href="#intro" data-welcome-choice>チェスを始めたい</a>
-          <a class="button secondary" href="#mode" data-welcome-choice>自分の棋風を知りたい</a>
-          <a class="button secondary" href="#cpu" data-welcome-choice>チェスで対戦したい</a>
-          <a class="button secondary" href="#dashboard" data-welcome-choice>もっと強くなりたい</a>
+          <a class="button secondary" href="#intro" data-welcome-choice>チェスの基本を学ぶ</a>
+          <a class="button secondary" href="#mode" data-welcome-choice>16タイプ診断を試す</a>
+          <a class="button secondary" href="#cpu" data-welcome-choice>コンピューターと対戦する</a>
+          <a class="button secondary" href="#dashboard" data-welcome-choice>今日の学習を開く</a>
         </div>
         <button class="text-button" id="welcome-skip" type="button">ガイドをスキップする</button>
       </section>
       <section class="home-section home-diagnostics" aria-labelledby="home-learn-title">
-        <h2 id="home-learn-title" tabindex="-1">自分に合うところから始める</h2>
+        <h2 id="home-learn-title" tabindex="-1">学習メニュー</h2>
 
         <div class="first-step-grid" id="home-learning-choices">
           <section class="first-step-card">
-            <h3>チェスをまだ知らない人へ</h3>
-            <p>まずは一手から。盤の見方や駒の動かし方を試してみましょう。</p>
+            <h3>チェスの基本</h3>
+            <p>盤の見方と駒の動かし方を学べます。</p>
             <a class="text-button" href="#intro">ルールや基本から学ぶ</a>
             <a class="text-button" href="#cpu">コンピューターと一局指す</a>
           </section>
           <section class="first-step-card">
-            <h3>チェスを少し知っている人へ</h3>
+            <h3>オープニングと診断</h3>
             <p data-chess-terms>自分の戦い方の傾向を知ったり、オープニングを盤上で試したりできます。</p>
             <a class="text-button" id="start" href="#mode">チェス16タイプ診断を試す</a>
             <a class="text-button" href="#openings">オープニングを学ぶ</a>
             <a class="text-button" id="start-opening" href="#opening-quiz">オープニング診断を試す</a>
           </section>
           <section class="first-step-card">
-            <h3>もっと強くなりたい人へ</h3>
-            <p>問題を解き、覚えた手順や実際に指した対局を振り返りましょう。</p>
+            <h3>練習と復習</h3>
+            <p>問題演習と、覚えた定跡の復習ができます。</p>
             <a class="text-button" href="#daily">今日の練習問題を解く</a>
             <a class="text-button" href="#review">今日の復習をする</a>
           </section>
@@ -278,13 +277,11 @@
           <a class="text-button" href="#glossary">チェス用語集</a>
         </div>
         <a class="row-action" href="#backup">ホーム画面の表示設定<svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a>
-        <section class="dashboard-feature home-section"><h2>あなたの対局が、あなたの教材になる。</h2>
-          <p>自分の対局から、自分専用の練習問題を。過去のミスを復習し、次の一手に生かす。</p>
-          <a class="button primary" href="#personal">練習を始める</a>
-          <a class="button secondary" href="#openings">日本語の定跡解説を読む</a>
-          <a class="button secondary" href="#mode">チェス16タイプ診断</a>
+        <section class="dashboard-feature home-section"><h2>対局から練習問題を作成</h2>
+          <p>コンピューター対戦や取り込んだ棋譜から、見直したい局面を練習できます。</p>
+          <a class="button primary" href="#personal">自分専用の練習問題を開く</a>
         </section>
-        <section class="home-section home-updates" aria-label="最新アップデート"><div class="home-updates-heading"><h2><svg class="ui-icon" aria-hidden="true"><use href="#ui-daily"></use></svg>最新アップデート</h2><span class="home-version" data-site-version></span></div><a class="row-action" href="#updates"><span>更新内容を見る</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#roadmap"><span>開発の歩みと今後のロードマップ</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
+        <section class="home-section home-updates" aria-label="最新アップデート"><div class="home-updates-heading"><h2><svg class="ui-icon" aria-hidden="true"><use href="#ui-daily"></use></svg>最新アップデート</h2><span class="home-version" data-site-version></span></div><a class="row-action" href="#updates"><span>更新内容を見る</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#roadmap"><span>開発ロードマップ</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
       </section>
     </section>
 
@@ -315,7 +312,7 @@
     </section>
     <section id="discover" class="screen inner-screen guide-screen journey-app" hidden>
       <h1 id="discover-title" tabindex="-1">探す</h1>
-      <p class="guide-intro">診断や教材、用語集から、自分に合う学び方を見つけましょう。</p>
+      <p class="guide-intro">診断を受けたり、チェスの教材や用語を調べたりできます。</p>
       <section><h2>診断を試す</h2><a class="row-action" href="#mode"><span>チェス16タイプ診断</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#opening-quiz"><span>オープニング診断</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
       <section><h2>学び方を知る</h2><a class="row-action" href="https://rookrori.com/openings/" data-reading-link><span>オープニング教材</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="https://rookrori.com/guides/" data-reading-link><span>チェスの学習ガイド</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="https://rookrori.com/practice/" data-reading-link><span>チェスの練習方法</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
       <section><h2>チェスの言葉を調べる</h2><a class="row-action" href="#glossary"><span>チェス用語集</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
@@ -353,7 +350,7 @@
 
     <section id="improve" class="screen inner-screen guide-screen" hidden>
       <a class="text-button" href="#learn">学習トップへ戻る</a>
-      <h1 id="improve-title" tabindex="-1">もっとチェスが強くなりたい</h1>
+      <h1 id="improve-title" tabindex="-1">学習ガイド</h1>
       <ol class="learning-steps">
         <li>
           <h2>目標を選ぶ</h2>
@@ -476,7 +473,7 @@
     <section id="opening-result" class="screen inner-screen" hidden>
       <div class="opening-banner">
         <p class="eyebrow">オープニング診断</p>
-        <h1 id="opening-result-title" tabindex="-1">あなたの<span>オープニングセット</span></h1>
+        <h1 id="opening-result-title" tabindex="-1">オープニング診断結果</h1>
         <p>あなたの回答から、こんな3つの戦法がおすすめです！</p>
       </div>
       <p class="result-note">白番の戦い方と、黒番でよく出会う2つの初手への対応を学ぶ基本セットです。相手の初手や応手によっては、別の戦い方が必要になります。推薦は回答から見た戦法との相性を表し、難易度と学習負担はRookori独自の目安です。</p>
@@ -719,7 +716,7 @@
     <section id="cpu" class="screen inner-screen cpu-page" hidden>
       <header class="cpu-header">
         <h1 id="cpu-title" tabindex="-1">コンピューター対戦</h1>
-        <p>自分のペースで、はじめの一手を。</p>
+        <p>難易度と持ち時間を選んで対戦します。</p>
       </header>
       <div id="cpu-setup">
         <section id="cpu-resume-panel" class="cpu-result cpu-resume-panel" hidden aria-labelledby="cpu-resume-title">
@@ -970,7 +967,7 @@
                 <p id="game-study-overview"></p>
                                 <div id="game-study-highlight-controls">
                   <div class="study-mode-links"><label>表示 <select id="game-study-highlight-filter"><option value="own">自分のミス</option><option value="opponent">相手のミス</option><option value="all">すべての重要局面</option><option value="blunder">大きなミスのみ</option></select></label>
-                    <label>局面を選ぶ <select id="game-study-highlight-choice"></select></label></div>
+                    <label for="game-study-highlight-choice">局面を選ぶ <select id="game-study-highlight-choice"></select></label></div>
                   <div class="study-mode-links highlight-nav"><button class="button secondary" id="game-study-highlight-prev" type="button">前の重要局面</button><button class="button secondary" id="game-study-highlight-next" type="button">次の重要局面</button><button class="text-button" id="game-study-highlight-blunder" type="button">次の大きなミス</button></div>
                 </div>
                 <div id="game-study-highlights"></div>
@@ -1324,7 +1321,7 @@
       </section>
       <div id="dashboard-personal-progress" hidden></div>
       <a class="row-action" href="#backup">ホーム画面の表示設定<svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a>
-      <section class="home-section home-updates" aria-label="最新アップデート"><div class="home-updates-heading"><h2><svg class="ui-icon" aria-hidden="true"><use href="#ui-daily"></use></svg>最新アップデート</h2><span class="home-version" data-site-version></span></div><a class="row-action" href="#updates"><span>更新内容を見る</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#roadmap"><span>開発の歩みと今後のロードマップ</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
+      <section class="home-section home-updates" aria-label="最新アップデート"><div class="home-updates-heading"><h2><svg class="ui-icon" aria-hidden="true"><use href="#ui-daily"></use></svg>最新アップデート</h2><span class="home-version" data-site-version></span></div><a class="row-action" href="#updates"><span>更新内容を見る</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a><a class="row-action" href="#roadmap"><span>開発ロードマップ</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron"></use></svg></a></section>
     </section>
     <section id="daily" class="screen inner-screen guide-screen" hidden>
       <h1 id="daily-title" tabindex="-1">今日の練習問題</h1>
@@ -1361,8 +1358,8 @@
       <section class="opening-card"><h2>16タイプ診断と比べる</h2><div id="style-diagnosis"></div></section>
     </section>
     <section id="personal" class="screen inner-screen guide-screen" hidden>
-      <h1 id="personal-title" tabindex="-1">あなたの対局が、あなたの教材になる。</h1>
-      <p>自分の対局から、自分専用の練習問題を。過去のミスを復習し、次の一手に生かす。</p>
+      <h1 id="personal-title" tabindex="-1">自分専用の練習問題</h1>
+      <p>コンピューター対戦や取り込んだ棋譜から、見直したい局面を練習できます。</p>
       <p class="guide-intro">過去の一手を、未来の強さに。</p>
       <p id="personal-counts" role="status"></p>
       <div class="study-mode-links">
@@ -1497,7 +1494,7 @@
       <section class="report-section"><h2>次に取り組むこと</h2><div id="progress-next"></div><div id="progress-weakness"></div></section>
     </section>
     <section id="backup" class="screen inner-screen guide-screen" hidden>
-      <h1 id="backup-title" tabindex="-1">設定・学習データのバックアップ</h1>
+      <h1 id="backup-title" tabindex="-1">設定・バックアップ</h1>
       <form id="home-preferences">
         <fieldset><legend>ホーム画面の表示</legend>
           <label><input type="radio" name="home" value="auto"> 自動で選ぶ</label>
@@ -1537,22 +1534,12 @@
     <section id="about" class="screen inner-screen about-page" hidden>
       <header class="about-hero">
         <img src="brand/rookori.png" width="76" height="76" alt="">
-        <p class="about-name">Rookori（ルーコリ）について</p>
-        <h1 id="about-title" tabindex="-1">チェスの旅を、<em>共に。</em></h1>
-        <p>はじめての一手から、もっと強くなるその先まで。</p>
+        <h1 id="about-title" tabindex="-1">Rookoriについて</h1>
       </header>
       <div class="about-content">
         <section class="about-principle" aria-labelledby="about-beginner">
           <h2 id="about-beginner">初心者による、初心者のための場所。</h2>
-          <p>チェスを始めたばかりの頃、何から学べばよいのかわからなかったり、初歩的なことを質問するのをためらったりすることがあります。</p>
-          <p>Rookoriは、そうした初心者の疑問や戸惑いを出発点にしたチェス学習サイトです。</p>
-          <p>初心者の目線を大切にしながら、一歩ずつチェスの世界を楽しめる場所を目指しています。</p>
-        </section>
-        <section class="about-principle" aria-labelledby="about-confidence">
-          <h2 id="about-confidence">気後れせず、チェスを始められること。</h2>
-          <p>チェスに興味はあっても、難しそう、強い人ばかりいそう、と感じてしまうことがあります。</p>
-          <p>しかし、チェスを楽しむために、最初から強い必要も、詳しい知識を持っている必要もありません。</p>
-          <p>Rookoriは、誰もが自分のペースで学び、挑戦し、成長できる場所でありたいと考えています。</p>
+          <p>何から学べばよいか分からないときに、駒の動かし方から順に学べるサイトです。基本を知っている方は、練習問題や対局の振り返りから始められます。</p>
         </section>
         <section class="about-pillars" aria-labelledby="about-pillars-title">
           <h2 id="about-pillars-title">Rookoriの4つの柱</h2>
@@ -1565,15 +1552,15 @@
         </section>
         <section class="about-principle" aria-labelledby="about-background">
           <h2 id="about-background">開発の背景</h2>
-          <p>Rookoriは、チェスを学び始めた一人の初心者が、自分自身の経験をもとに開発しているサイトです。チェスの世界に入りづらさを感じる人にとって、最初の一歩を踏み出すきっかけになればと考えています。</p>
+          <p>Rookoriは、チェスを学び始めた一人の初心者が、自身の経験をもとに開発しています。</p>
         </section>
         <section class="about-start" aria-labelledby="about-start-title">
-          <h2 id="about-start-title">まずは一手から</h2>
+          <h2 id="about-start-title">学習を始める</h2>
           <div class="hero-actions">
             <a class="button primary" href="#intro">チェスの基本を学ぶ</a>
             <a class="text-button" href="#mode">チェス16タイプ診断を試す</a>
             <a class="text-button" href="#openings">オープニングを学ぶ</a>
-            <a class="text-button" href="#roadmap">Rookoriのこれまでと、これから</a>
+            <a class="text-button" href="#roadmap">開発ロードマップ</a>
           </div>
         </section>
       </div>
@@ -1581,15 +1568,12 @@
     <section id="roadmap" class="screen inner-screen guide-screen journey-page" hidden>
       <header class="journey-hero">
         <img src="brand/rookori.png" width="56" height="56" alt="Rookori">
-        <p class="journey-eyebrow" lang="en">OUR JOURNEY</p>
-        <h1 id="roadmap-title" tabindex="-1">これまでと、これから。</h1>
-        <p>Rookoriは、まだ旅の途中です。より多くの人がチェスを楽しめる場所を目指して、少しずつ進化を続けています。</p>
+        <h1 id="roadmap-title" tabindex="-1">開発ロードマップ</h1>
         <a class="text-button" href="#updates">アップデート履歴を読む</a>
       </header>
       <section class="journey-section" aria-labelledby="journey-values-title">
         <h2 id="journey-values-title">開発理念</h2>
         <p class="journey-principles">初心者による、初心者のための場所。</p>
-        <p class="journey-principles">一見とっつきにくいチェスを、気後れせず始められること。</p>
         <p>駒の動かし方を覚えるところから、自分の対局を振り返って次の一手を考えるところまで、経験に合わせて学べる場所を目指しています。</p>
         <ul class="journey-pillars"><li>学ぶ</li><li>対戦する</li><li>成長する</li><li>教え合う</li></ul>
       </section>
@@ -1603,11 +1587,11 @@
         <p>個人学習環境と公開基盤の整備が一区切りつき、現在は品質改善とチェスの普及活動を重視しています。</p>
       </section>
       <section class="journey-section" aria-labelledby="journey-past-title">
-        <h2 id="journey-past-title">これまでの旅</h2>
+        <h2 id="journey-past-title">開発の経緯</h2>
         <ol id="journey-past" class="journey-timeline"></ol>
       </section>
       <section class="journey-section" aria-labelledby="journey-plans-title">
-        <h2 id="journey-plans-title">これからの旅</h2>
+        <h2 id="journey-plans-title">今後の開発予定</h2>
         <p>今後の機能は構想段階のものを含み、提供を確約するものではありません。実装時期やバージョン番号は変更される場合があります。</p>
         <ol id="journey-plans" class="journey-timeline"></ol>
         <div class="journey-card">
@@ -1699,7 +1683,7 @@
     <div class="footer-brand"><strong>Rookori</strong> <a href="#updates" data-site-version aria-label="現在のバージョンと更新履歴"></a></div>
     <nav class="footer-links" aria-label="フッター">
       <a href="#welcome">はじめての利用ガイド</a>
-      <a href="#roadmap">これまでと、これから</a>
+      <a href="#roadmap">開発ロードマップ</a>
       <a href="#privacy">アクセス解析とプライバシー</a>
     </nav>
     <p class="footer-credit">駒画像 <a href="pieces/cburnett/LICENSE.txt">CBurnett / BSD-3-Clause</a></p>

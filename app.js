@@ -465,6 +465,12 @@ byId('next').addEventListener('click', () => {
   renderQuestion();
 });
 
+byId('skip-to-content').addEventListener('click', () => {
+  const heading = document.querySelector('#main .screen:not([hidden]) h1');
+  heading?.focus();
+  heading?.scrollIntoView({ block: 'start' });
+});
+
 history.scrollRestoration = 'manual';
 window.addEventListener('popstate', () => {
   const from = displayedRoute?.path;

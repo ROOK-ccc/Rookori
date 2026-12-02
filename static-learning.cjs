@@ -37,7 +37,7 @@ function staticLearning(config, preview, entries) {
 ${preview ? '<meta name="robots" content="noindex">' : config.ga4MeasurementId ? `<meta name="rookori-ga4-measurement-id" content="${e(config.ga4MeasurementId)}"><script src="/analytics.js" defer></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(breadcrumb).replace(/</g, '\\u003c')}</script>
 </head><body>
-<header class="site-header reading-header"><div class="shell header-inner"><a class="brand" href="/"><img class="brand-mark" src="/brand/rookori.png" width="36" height="36" alt="">Rookori</a><p>チェスの勉強、もう迷わない。</p></div></header>
+<header class="site-header reading-header"><div class="shell header-inner"><a class="brand" href="/"><img class="brand-mark" src="/brand/rookori.png" width="36" height="36" alt="">Rookori</a><p>チェスの学習教材</p></div></header>
 <main class="shell reading-page" id="static-learning" data-kind="${opening ? 'opening' : 'guide'}">
 <nav aria-label="パンくずリスト"><ol class="reading-crumbs">${trail.map(([href, name], i) => i === trail.length - 1
     ? `<li aria-current="page">${e(name)}</li>` : `<li>${link(href, name)}</li>`).join('')}</ol></nav>
