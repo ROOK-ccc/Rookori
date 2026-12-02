@@ -241,7 +241,7 @@ h1, h2, h3 { line-height: 1.35; }
 .about-name { margin-bottom: 10px; color: var(--gold); font-size: .9rem; font-weight: 700; }
 .about-hero h1 { margin-bottom: 12px; font-size: clamp(1.75rem, 5.8vw, 4.15rem); }
 .about-hero h1 em { display: inline-block; color: var(--gold); font-style: normal; }
-.about-hero > p:last-child { color: #eee5d5; font-size: clamp(1rem, 2.2vw, 1.2rem); text-wrap: balance; }
+.about-hero > p:last-child { margin-block-start: var(--space-2); color: var(--gold); font-size: clamp(1rem, 2.2vw, 1.2rem); text-wrap: balance; }
 .about-content { display: grid; gap: clamp(28px, 5vw, 52px); max-width: 780px; margin: clamp(32px, 6vw, 60px) auto 0; }
 .about-content h2 { margin-bottom: 12px; font-family: var(--serif); font-size: clamp(1.3rem, 3.4vw, 1.9rem); }
 .about-principle { padding-inline-start: clamp(12px, 3vw, 24px); border-inline-start: 2px solid #a98649; }
@@ -741,7 +741,7 @@ body:has(#site-menu[open]) { overflow: hidden; }
 .app-tabs a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 5px 12px; border-radius: 9px; color: var(--green); text-decoration: none; white-space: nowrap; }
 .app-tabs a:hover, .app-tabs a[aria-current="page"] { background: #eee2cb; color: #224438; }
 .app-tabs a[aria-current="page"] { font-weight: 750; }
-.hero-tagline { color: var(--gold); margin-bottom: 10px; font-weight: 700; }
+.hero-tagline { color: var(--gold); margin-bottom: var(--space-2); font-weight: 700; }
 .home-diagnostics .first-step-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding-inline: 0; border-top: 1px solid var(--line); }
 .learn-view #home .hero { display: none; }
 .learn-view .home-diagnostics h2 { font: 700 clamp(1.65rem, 4.6vw, 2.7rem)/1.35 var(--serif); }
